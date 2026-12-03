@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0d1b14" />
+    <meta
+      name="description"
+      content="Stickman Farm 3D — a mobile-first 3D farming game built with Three.js."
+    />
+    <title>Stickman Farm 3D</title>
+  </head>
+  <body>
+    <main id="app">
+      <div
+        id="scene-root"
+        class="scene"
+        role="img"
+        aria-label="A low-poly farm with a wooden barn, fenced field, grid of plots and a stickman"
+      ></div>
+
+      <header class="hud">
+        <div class="brand">
+          <span class="brand__badge" aria-hidden="true">SF</span>
+          <span class="brand__name">Stickman Farm <span>3D</span></span>
+        </div>
+        <div class="hud__right">
+          <span
+            id="time-display"
+            class="hud-time"
+            data-period="morning"
+            title="In-game time"
+          >
+            <span class="hud-time__clock" data-time-clock>Day 1 · 08:00</span>
+            <span class="hud-time__period" data-time-period>Morning</span>
+          </span>
+          <span id="coin-count" class="hud-chip hud-chip--coins" title="Coins">🪙 100</span>
+          <span id="seed-count" class="hud-chip" title="Wheat seeds">🌾 6</span>
+          <span
+            id="save-indicator"
+            class="hud-save"
+            data-state="idle"
+            title="Progress saves automatically"
+          >
+            <span class="hud-save__dot" aria-hidden="true"></span>
+            <span data-save-label>Not saved</span>
+          </span>
+          </div>
+      </header>
+
+      <p class="hint">
+        Move: joystick / WASD · Farm: E / Space · Shop: B · Bag: I
+      </p>
+
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+
+      <div
+        id="action-prompt"
+        class="action-prompt"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="action-prompt__plot" data-prompt-plot></span>
+        <span class="action-prompt__title" data-prompt-title></span>
+        <span class="action-prompt__message" data-prompt-message></span>
+      </div>
+
+      <nav class="utility-rail" aria-label="Farm menus">
+        <button
+          id="shop-toggle"
+          class="utility-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="shop-panel"
+        >
+          <span class="utility-button__icon" aria-hidden="true">🛒</span>
+          <span class="utility-button__label">Shop</span>
+          <kbd class="utility-button__key">B</kbd>
+        </button>
+        <button
+          id="inventory-toggle"
+          class="utility-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="inventory-panel"
+        >
+          <span class="utility-button__icon" aria-hidden="true">🎒</span>
+          <span class="utility-button__label">Bag</span>
+          <kbd class="utility-button__key">I</kbd>
+        </button>
+      </nav>
+
+      <div
+        id="joystick"
+        class="joystick"
+        role="group"
+        aria-label="Movement joystick"
+      >
+        <div class="joystick__base">
+          <div class="joystick__knob" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <button id="action-button" class="action-button" type="button" data-tone="wait">
+        <span class="action-button__label" data-action-label>WAIT</span>
+        <span class="action-button__hint" data-action-hint>Walk closer</span>
+      </button>
+
+      <div id="inventory-panel" class="modal" hidden>
+        <div class="modal__backdrop" data-panel-close aria-hidden="true"></div>
+        <section
+          class="modal__card"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inventory-title"
+          tabindex="-1"
+        >
+          <header class="modal__head">
+            <div class="modal__heading">
+              <p class="modal__eyebrow">Your farm</p>
+              <h2 id="inventory-title" class="modal__title">Inventory</h2>
+            </div>
+            <button
+              class="modal__close"
+              type="button"
+              data-panel-close
+              aria-label="Close inventory"
+            >
+              ✕
+            </button>
+          </header>
+
+          <ul class="inventory-list">
+            <li class="inventory-row">
+              <span class="inventory-row__icon" aria-hidden="true">🌱</span>
+              <span class="inventory-row__text">
+                <span class="inventory-row__name">Wheat seeds</span>
+                <span class="inventory-row__hint">Plant in ploughed soil</span>
+              </span>
+              <strong class="inventory-row__value" data-inventory-seeds>6</strong>
+            </li>
+            <li class="inventory-row">
+              <span class="inventory-row__icon" aria-hidden="true">🌾</span>
+              <span class="inventory-row__text">
+                <span class="inventory-row__name">Harvested wheat</span>
+                <span class="inventory-row__hint">Sell at the farm shop</span>
+              </span>
+              <strong class="inventory-row__value" data-inventory-wheat>0</strong>
+            </li>
+            <li class="inventory-row inventory-row--coins">
+              <span class="inventory-row__icon" aria-hidden="true">🪙</span>
+              <span class="inventory-row__text">
+                <span class="inventory-row__name">Coins</span>
+                <span class="inventory-row__hint">Earned by selling produce</span>
+              </span>
+              <strong class="inventory-row__value" data-inventory-coins>100</strong>
+            </li>
+          </ul>
+
+          <p class="modal__note">
+            Seeds are consumed when planting. Each harvest yields one wheat and
+            one seed.
+          </p>
+
+          <div class="save-controls">
+            <p class="save-controls__title">Game data</p>
+            <p class="save-controls__status" data-save-panel-status data-state="idle">
+              Progress saves automatically.
+            </p>
+            <div class="save-controls__actions">
+              <button
+                class="modal__action modal__action--secondary"
+                type="button"
+                data-save-now
+              >
+                Save now
+              </button>
+              <button
+                class="modal__action modal__action--danger"
+                type="button"
+                data-new-game
+              >
+                New game
+              </button>
+            </div>
+          </div>
+
+          <button class="modal__action" type="button" data-inventory-shop>
+            Open farm shop
+          </button>
+        </section>
+      </div>
+
+      <div id="shop-panel" class="modal" hidden>
+        <div class="modal__backdrop" data-panel-close aria-hidden="true"></div>
+        <section
+          class="modal__card modal__card--shop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shop-title"
+          tabindex="-1"
+        >
+          <header class="modal__head">
+            <div class="modal__heading">
+              <p class="modal__eyebrow">Trade</p>
+              <h2 id="shop-title" class="modal__title">Farm shop</h2>
+            </div>
+            <span class="modal__coins" aria-label="Coin balance">
+              🪙 <span data-shop-coins>100</span>
+            </span>
+            <button
+              class="modal__close"
+              type="button"
+              data-panel-close
+              aria-label="Close shop"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="shop-tabs" role="tablist" aria-label="Shop mode">
+            <button
+              class="shop-tab is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-shop-mode="buy"
+            >
+              Buy seeds
+            </button>
+            <button
+              class="shop-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-shop-mode="sell"
+            >
+              Sell wheat
+            </button>
+          </div>
+
+          <div class="shop-item">
+            <span class="shop-item__icon" data-shop-icon aria-hidden="true">🌾</span>
+            <div class="shop-item__text">
+              <h3 class="shop-item__name" data-shop-name>Wheat seed</h3>
+              <p class="shop-item__price" data-shop-price>10 coins each</p>
+              <p class="shop-item__owned" data-shop-owned>Owned: 6</p>
+            </div>
+          </div>
+
+          <div class="shop-quantity">
+            <span class="shop-quantity__label">Quantity</span>
+            <div class="shop-stepper">
+              <button
+                class="shop-stepper__button"
+                type="button"
+                data-shop-minus
+                aria-label="Decrease quantity"
+              >
+                −
+              </button>
+              <input
+                class="shop-stepper__input"
+                data-shop-qty
+                type="number"
+                min="1"
+                max="99"
+                step="1"
+                inputmode="numeric"
+                value="1"
+                aria-label="Quantity"
+              />
+              <button
+                class="shop-stepper__button"
+                type="button"
+                data-shop-plus
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="shop-total">
+            <span>Total</span>
+            <strong data-shop-total>10 coins</strong>
+          </div>
+
+          <p class="shop-message" data-shop-message data-tone="info">
+            Seeds cost 10 coins each.
+          </p>
+
+          <button class="modal__action" type="button" data-shop-confirm>
+            Buy 1 seed · 10 coins
+          </button>
+        </section>
+      </div>
+
+      <div id="unlock-panel" class="modal" hidden>
+        <div class="modal__backdrop" data-panel-close aria-hidden="true"></div>
+        <section
+          class="modal__card modal__card--unlock"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="unlock-title"
+          tabindex="-1"
+        >
+          <header class="modal__head">
+            <div class="modal__heading">
+              <p class="modal__eyebrow">Farm expansion</p>
+              <h2 id="unlock-title" class="modal__title">Unlock plot</h2>
+            </div>
+            <button
+              class="modal__close"
+              type="button"
+              data-panel-close
+              aria-label="Cancel unlock"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="unlock-summary">
+            <span class="unlock-summary__plot" data-unlock-plot>Plot A1</span>
+            <strong class="unlock-summary__price" data-unlock-price>50 coins</strong>
+          </div>
+
+          <div class="unlock-balance">
+            <span>Your coins</span>
+            <strong data-unlock-balance>100 coins</strong>
+          </div>
+
+          <p class="unlock-message" data-unlock-message data-tone="info">
+            Unlock this plot to plough, plant and harvest it.
+          </p>
+
+          <div class="unlock-actions">
+            <button class="unlock-actions__cancel" type="button" data-panel-close>
+              Cancel
+            </button>
+            <button class="modal__action" type="button" data-unlock-confirm>
+              Unlock for 50 coins
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div id="confirm-panel" class="modal" hidden>
+        <div class="modal__backdrop" data-panel-close aria-hidden="true"></div>
+        <section
+          class="modal__card modal__card--confirm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          tabindex="-1"
+        >
+          <header class="modal__head">
+            <div class="modal__heading">
+              <p class="modal__eyebrow">Please confirm</p>
+              <h2 id="confirm-title" class="modal__title" data-confirm-title>
+                Confirm
+              </h2>
+            </div>
+            <button
+              class="modal__close"
+              type="button"
+              data-panel-close
+              aria-label="Cancel"
+            >
+              ✕
+            </button>
+          </header>
+
+          <p class="modal__note" data-confirm-message></p>
+
+          <div class="confirm-actions">
+            <button
+              class="confirm-actions__cancel"
+              type="button"
+              data-confirm-cancel
+              data-panel-close
+            >
+              Cancel
+            </button>
+            <button class="modal__action" type="button" data-confirm-accept>
+              Confirm
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div id="boot-status" class="boot" role="status" aria-live="polite">
+        <div class="boot__spinner" aria-hidden="true"></div>
+        <p class="boot__text">Loading the farm…</p>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
