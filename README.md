@@ -3,9 +3,7 @@
 A mobile-first 3D farming game built with [Three.js](https://threejs.org/),
 vanilla JavaScript ES modules and Vite.
 
-> **Status: Phase 7 — final QA, performance and release preparation.**
-> All gameplay, save/load, autosave, recovery, day/night, farm expansion and
-> mobile-first controls are complete. The project is stable and tested:
+> **Status: The project is stable and tested:
 > 167 tests across 15 files, passing.
 
 ## Requirements
